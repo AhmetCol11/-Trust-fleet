@@ -119,6 +119,7 @@
     </div>
 
     <form action="" method="post" enctype="multipart/form-data">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <!-- Profil Fotoğrafı Bölümü -->
         <div class="text-center">
             <div class="avatar-wrapper" onclick="document.getElementById('profil_resmi').click();">

@@ -25,10 +25,10 @@ const translations = {
         "btn_login_driver": "🚌 Şoför Olarak Giriş Yap",
         "btn_login_admin": "🛡️ Merkez Sistemine Bağlan",
         "demo_title": "Test & Demo Giriş Bilgileri",
-        "demo_desc": "Hızlı akademik testler ve inceleme kolaylığı için önceden tanımlanmış hesaplar:",
-        "demo_passenger_info": "🔑 <b>Yolcu Girişi:</b> Herhangi bir şoför hesabı bilgisiyle yolcu kısmından da girerek sorgu yapabilirsiniz (Örn: <code>ahmet</code> / <code>sifre123</code>).",
-        "demo_driver_info": "🔑 <b>Şoför Hesapları:</b> <code>ahmet</code> / <code>sifre123</code>, <code>mehmet</code> / <code>sifre456</code>, <code>can</code> / <code>can123</code>",
-        "demo_admin_info": "🔑 <b>Admin (Merkez) Hesabı:</b> <code>admin</code> / <code>admin123</code>",
+        "demo_password_hint": "sunucu terminalinde",
+        "demo_desc": "Kayıt olarak yolcu hesabı oluşturabilirsiniz:",
+        "demo_driver_info": "Örnek Şoför Hesabı:",
+        "demo_admin_info": "Yönetici Paneli Girişi:",
 
         // Driver Dashboard (index.html)
         "driver_title": "🛡️ Sürüş Güvenlik Paneli (Şoför)",
@@ -160,10 +160,10 @@ const translations = {
         "btn_login_driver": "🚌 Log In as Driver",
         "btn_login_admin": "🛡️ Connect to Central System",
         "demo_title": "Test & Demo Credentials",
-        "demo_desc": "Pre-defined accounts for quick academic testing and easy review:",
-        "demo_passenger_info": "🔑 <b>Passenger Login:</b> You can log in as a passenger using any driver account info (e.g. <code>ahmet</code> / <code>sifre123</code>).",
-        "demo_driver_info": "🔑 <b>Driver Accounts:</b> <code>ahmet</code> / <code>sifre123</code>, <code>mehmet</code> / <code>sifre456</code>, <code>can</code> / <code>can123</code>",
-        "demo_admin_info": "🔑 <b>Admin Account:</b> <code>admin</code> / <code>admin123</code>",
+        "demo_password_hint": "in the server terminal",
+        "demo_desc": "Register to create a passenger account:",
+        "demo_driver_info": "Sample Driver Account:",
+        "demo_admin_info": "Admin Panel Login:",
 
         // Driver Dashboard (index.html)
         "driver_title": "🛡️ Driving Safety Panel (Driver)",

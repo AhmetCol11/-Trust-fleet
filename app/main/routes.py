@@ -1,9 +1,10 @@
 from flask import render_template, flash, redirect, url_for, request, jsonify, session
 from flask_login import current_user, login_required
 from datetime import datetime
+import math
 import os
 import time
-from werkzeug.utils import secure_filename
+from markupsafe import escape
 from app import db
 from app.main import bp
 from app.models import Sofor, Alarm, SesLog, YolcuYorum, VardiyaSesKaydi, Yolcu
@@ -64,8 +65,8 @@ def analiz_ve_karsilastirma_yap(sofor_id, baslangic, bitis):
     
     detaylar = []
     detaylar.append("🔍 <b>KARŞILAŞTIRMALI YORGUNLUK ANALİZ RAPORU</b>")
-    detaylar.append(f"• Vardiya Başlangıç Ses Raporu: <i>\"{baslangic}\"</i> ({bas_kelime} kelime)")
-    detaylar.append(f"• Vardiya Sonu Ses Raporu: <i>\"{bitis}\"</i> ({bit_kelime} kelime)")
+    detaylar.append(f"• Vardiya Başlangıç Ses Raporu: <i>\"{escape(baslangic)}\"</i> ({bas_kelime} kelime)")
+    detaylar.append(f"• Vardiya Sonu Ses Raporu: <i>\"{escape(bitis)}\"</i> ({bit_kelime} kelime)")
     
     # Yorgunluk Durumu Tespiti
     durum = "İYİ"
@@ -93,7 +94,7 @@ def analiz_ve_karsilastirma_yap(sofor_id, baslangic, bitis):
         onceki_bit_kelime = len(onceki_bitis.split())
         
         detaylar.append("\n📊 <b>Önceki Günler ile Karşılaştırma Raporu:</b>")
-        detaylar.append(f"• Dünkü Vardiya Sonu Söz Raporu: <i>\"{onceki_bitis}\"</i> ({onceki_bit_kelime} kelime)")
+        detaylar.append(f"• Dünkü Vardiya Sonu Söz Raporu: <i>\"{escape(onceki_bitis)}\"</i> ({onceki_bit_kelime} kelime)")
         
         if onceki_bit_kelime >= 15 and bit_kelime < onceki_bit_kelime * 0.5:
             detaylar.append("📉 <b>Konuşma Hızı Düşüşü:</b> Şoförün konuşma uzunluğu bir önceki güne kıyasla %50'den fazla azalmış. Enerji düşüklüğü ve uykusuzluk riski barizdir.")
@@ -126,7 +127,7 @@ def periyodik_analiz_ve_karsilastirma_yap(sofor_id, metin):
     durum = "İYİ"
     detaylar = []
     detaylar.append("🔍 <b>PERİYODİK DURUM ANALİZ RAPORU</b>")
-    detaylar.append(f"• Mevcut Periyodik Beyan: <i>\"{clean_text}\"</i> ({periyodik_kelime_sayisi} kelime)")
+    detaylar.append(f"• Mevcut Periyodik Beyan: <i>\"{escape(clean_text)}\"</i> ({periyodik_kelime_sayisi} kelime)")
     
     if tehlikeli:
         durum = "KÖTÜ"
@@ -144,7 +145,7 @@ def periyodik_analiz_ve_karsilastirma_yap(sofor_id, metin):
         baslangic_kelime_sayisi = len(baslangic_metni.split())
         if baslangic_kelime_sayisi >= 3:
             oran = periyodik_kelime_sayisi / baslangic_kelime_sayisi
-            detaylar.append(f"• Vardiya Giriş Raporu: <i>\"{baslangic_metni}\"</i> ({baslangic_kelime_sayisi} kelime) | Oran: <b>%{oran*100:.0f}</b>")
+            detaylar.append(f"• Vardiya Giriş Raporu: <i>\"{escape(baslangic_metni)}\"</i> ({baslangic_kelime_sayisi} kelime) | Oran: <b>%{oran*100:.0f}</b>")
             if oran < 0.5:
                 durum = "RİSKLİ"
                 detaylar.append("⚠️ <b>Vardiya Girişine Göre Düşüş:</b> Konuşma uzunluğu vardiya başlangıcına kıyasla %50'den fazla azaldı! Odaklanma veya yorgunluk şüphesi.")
@@ -445,7 +446,7 @@ def yolcu_panel(sofor_id):
             except Exception:
                 pass
 
-        puan = int(request.form.get('puan', 5))
+        puan = min(5, max(1, request.form.get('puan', 5, type=int)))
         etiketler = request.form.get('etiketler', '')
         serbest_yorum = request.form.get('serbest_yorum', '')
         simdi = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
@@ -491,8 +492,13 @@ def sofor_konum_guncelle():
     enlem = data.get('enlem')
     boylam = data.get('boylam')
     
-    if enlem is None or boylam is None:
-        return jsonify({"success": False, "error": "Koordinatlar gereklidir."}), 400
+    try:
+        enlem, boylam = float(enlem), float(boylam)
+        gecerli = math.isfinite(enlem) and math.isfinite(boylam) and abs(enlem) <= 90 and abs(boylam) <= 180
+    except (TypeError, ValueError):
+        gecerli = False
+    if not gecerli:
+        return jsonify({"success": False, "error": "Geçerli koordinatlar gereklidir."}), 400
         
     from app.models import AracKonum
     konum = db.session.get(AracKonum, current_user.id)

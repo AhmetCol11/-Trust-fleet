@@ -1,5 +1,6 @@
-from flask import render_template, jsonify, request
-from flask_login import login_required
+from functools import wraps
+from flask import abort, render_template, jsonify, request
+from flask_login import current_user, login_required
 from app import db
 from app.admin import bp
 from app.models import Alarm, SesLog, YolcuYorum, VardiyaSesKaydi, Sofor, AracKonum
@@ -7,7 +8,19 @@ from app.models import Alarm, SesLog, YolcuYorum, VardiyaSesKaydi, Sofor, AracKo
 PER_PAGE = 10  # Sayfa başına kayıt sayısı
 
 
+def admin_required(f):
+    """Giriş yapmamışı giriş ekranına yollar, yönetici olmayana 403 döner."""
+    @wraps(f)
+    @login_required
+    def sarmal(*args, **kwargs):
+        if not current_user.is_admin:
+            abort(403)
+        return f(*args, **kwargs)
+    return sarmal
+
+
 @bp.route('/admin')
+@admin_required
 def admin_panel():
     # Sayfalama için page parametresini al
     alarm_sayfa = request.args.get('alarm_sayfa', 1, type=int)
@@ -48,6 +61,7 @@ def admin_panel():
 
 
 @bp.route('/api/admin/konumlar', methods=['GET'])
+@admin_required
 def admin_konumlar():
     konumlar = db.session.scalars(db.select(AracKonum)).all()
     return jsonify({

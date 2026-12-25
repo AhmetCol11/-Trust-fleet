@@ -7,4 +7,7 @@ instance/
 .pytest_cache/
 *_backup.py
 *_backup.html
-sofor_guvenlik.db
+*.db
+*.log
+app/static/uploads/avatars/*
+!app/static/uploads/avatars/.gitkeep

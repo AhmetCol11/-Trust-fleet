@@ -118,6 +118,7 @@
             <h4 class="text-light mb-4 border-bottom border-secondary pb-2"><i class="fa-solid fa-square-poll-horizontal"></i> Değerlendirme Formu</h4>
             
             <form id="feedbackForm" action="" method="post">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <input type="hidden" name="puan" id="selectedPuan" value="5">
                 <input type="hidden" name="etiketler" id="selectedEtiketler" value="">
 

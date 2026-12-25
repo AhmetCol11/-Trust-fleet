@@ -396,6 +396,7 @@
             </div>
 
             <form action="" method="post" novalidate>
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <input type="hidden" name="login_type" value="yolcu">
 
                 <div class="mb-4">
@@ -480,6 +481,7 @@
             </div>
 
             <form action="" method="post">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <input type="hidden" name="login_type" value="admin">
 
                 <div class="mb-4">
@@ -523,11 +525,6 @@
                 <div class="col-md-4">
                     <h6 class="fw-bold text-success mb-2"><i class="fa-solid fa-users"></i> <span data-translate="tab_passenger">Yolcu Girişi</span></h6>
                     <div class="small text-secondary mb-1" data-translate="demo_desc">Kayıt Olabilir veya Kullanabilirsiniz:</div>
-                    <div class="p-2 bg-dark rounded border border-secondary mb-2 small">
-                        <span class="text-secondary">E-posta:</span> <code
-                            class="text-success">yolcu@test.com</code><br>
-                        <span class="text-secondary" data-translate="password_label">Şifre:</span> <code class="text-light">yolcu123</code>
-                    </div>
                     <div class="small text-secondary mb-1" data-translate="active_plates_label">Giriş Sonrası Aktif Plakalar:</div>
                     <span class="badge badge-custom-yolcu d-block mb-1 py-1 fs-6">34 ABC 001</span>
                     <span class="badge badge-custom-yolcu d-block py-1 fs-6">06 XYZ 999</span>
@@ -537,7 +534,7 @@
                     <div class="small text-secondary mb-1" data-translate="demo_driver_info">Örnek Şoför Hesabı:</div>
                     <div class="p-2 bg-dark rounded border border-secondary mb-2 small">
                         <span class="text-secondary" data-translate="username_label">K.Adı:</span> <code class="text-warning">ahmet</code><br>
-                        <span class="text-secondary" data-translate="password_label">Şifre:</span> <code class="text-light">sifre123</code>
+                        <span class="text-secondary" data-translate="password_label">Şifre:</span> <span class="text-light" data-translate="demo_password_hint">sunucu terminalinde</span>
                     </div>
                 </div>
                 <div class="col-md-4">
@@ -545,7 +542,7 @@
                     <div class="small text-secondary mb-1" data-translate="demo_admin_info">Yönetici Paneli Girişi:</div>
                     <div class="p-2 bg-dark rounded border border-secondary small">
                         <span class="text-secondary" data-translate="username_label">K.Adı:</span> <code class="text-info">admin</code><br>
-                        <span class="text-secondary" data-translate="password_label">Şifre:</span> <code class="text-light">admin123</code>
+                        <span class="text-secondary" data-translate="password_label">Şifre:</span> <span class="text-light" data-translate="demo_password_hint">sunucu terminalinde</span>
                     </div>
                 </div>
             </div>

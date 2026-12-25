@@ -26,7 +26,7 @@ Sistem, birbirine entegre çalışan üç ana kontrol katmanından oluşmaktadı
 *   **Tek Tıkla Panik Butonu:** Acil durumlarda merkeze anında konum ve kritik ihbar gönderen hızlı erişim butonu.
 
 ### 2. 💺 Yolcu Geri Bildirim & İhbar Paneli
-*   **Hızlı Giriş:** Yolcular, seyahat ettikleri otobüsün plakasını yazarak şoförün adına ve araç detaylarına şifresiz şekilde anında erişebilir.
+*   **Hızlı Giriş:** Yolcular e-posta ile giriş yaptıktan sonra otobüsün plakasını yazarak şoförü ve aracı bulur.
 *   **5 Yıldızlı İnteraktif Derecelendirme:** Şoförün sürüş kalitesini derecelendiren şık animasyonlu puanlama sistemi.
 *   **Dinamik Geri Bildirim Etiketleri:** Sürüşü değerlendirmek için hazır durum etiketleri (Örn: *🏎️ Hızlı Sürüş, ❄️ Klima Sorunu, 🤝 Kibar Şoför, 🧹 Temiz Araç*).
 *   **Acil Yolcu İhbarı:** Şoförün uykulu veya tehlikeli araç kullandığını düşünen yolcuların doğrudan kontrol merkezine canlı alarm gönderebilmesini sağlayan acil buton.
@@ -78,8 +78,10 @@ git clone https://github.com/AhmetCol11/-Trust-fleet.git
 cd -Trust-fleet
 ```
 
-### 2. Sanal Ortamı (venv) Aktifleştirin
-Projenin tüm bağımlılıklarının sisteminizden izole çalışması için projenin kendi `venv` ortamını aktifleştirin.
+### 2. Sanal Ortam (venv) Oluşturun ve Aktifleştirin
+```bash
+python -m venv venv
+```
 
 *   **Windows (PowerShell):**
     ```powershell
@@ -95,8 +97,7 @@ Projenin tüm bağımlılıklarının sisteminizden izole çalışması için pr
     ```
 *(Terminal satırının başında `(venv)` ibaresini gördüğünüzde sanal ortam aktifleşmiş demektir).*
 
-### 3. Gerekli Kütüphaneleri Yükleyin (Gerekirse)
-Bağımlılıklar zaten sanal ortam içinde yer almaktadır, ancak eksik bir kütüphane olması durumunda yüklemek için:
+### 3. Gerekli Kütüphaneleri Yükleyin
 ```bash
 pip install -r requirements.txt
 ```
@@ -112,20 +113,48 @@ Sunucu başarıyla başladığında tarayıcınızdan **`http://localhost:5000`*
 
 ## 🔑 Test & Demo Giriş Bilgileri
 
-Sistemi değerlendirirken kullanabileceğiniz aktif demo hesapları aşağıda listelenmiştir:
+Depoda şifre tutulmaz. Hesaplar ilk açılışta oluşturulur, şifreleri **terminale bir kez yazdırılır** (`[DEMO] Hesap oluşturuldu ...`). Docker'da `docker-compose logs web` ile görülür.
 
-| Giriş Sekmesi | Kullanıcı Bilgisi | Giriş Detayı / Şifre |
-| :--- | :--- | :--- |
-| **💺 Yolcu Girişi** | Araç Plakası | `34 ABC 001` *veya* `06 XYZ 999` |
-| **👨‍✈️ Şoför Girişi** | Kullanıcı Adı: `ahmet` | Şifre: `sifre123` |
-| **👨‍✈️ Şoför Girişi** | Kullanıcı Adı: `mehmet` | Şifre: `sifre456` |
-| **📡 Merkez Girişi** | Kullanıcı Adı: `admin` | Şifre: `admin123` |
+| Giriş Sekmesi | Kullanıcı |
+| :--- | :--- |
+| **👨‍✈️ Şoför Girişi** | `ahmet` veya `mehmet` |
+| **📡 Merkez Girişi** | `admin` |
+| **💺 Yolcu Girişi** | "Kayıt Ol" ile hesap aç, plaka: `34 ABC 001` veya `06 XYZ 999` |
+
+Şifreyi kendin belirlemek için ilk açılıştan önce (PowerShell):
+```powershell
+$env:DEMO_SIFRE = "..."; $env:ADMIN_SIFRE = "..."; python run.py
+```
+Şifreyi unutursan `trustfleet.db` dosyasını silip yeniden başlat (kayıtlar sıfırlanır).
 
 ---
 
 ## 🎥 Proje Tanıtım & Demo Videosu
 
 *   🔗 **[Google Drive Sunum ve Çalışma Videosunu İzlemek İçin Tıklayın](https://drive.google.com/file/d/1RLi8e4AEj9EOf3IYA6suH73Vsbuz-BFH/view?usp=drive_link)**
+
+---
+
+## 🔐 Güvenlik Gözden Geçirmesi
+
+Projeye sonradan yapay zeka desteğiyle bir güvenlik incelemesi yapıldı. Bulunan açıklar ve çözümleri:
+
+| Bulunan açık | Tür | Çözüm |
+| :--- | :--- | :--- |
+| `/admin` ve konum API'si giriş istemiyordu | Bozuk erişim kontrolü | `admin_required`: giriş yoksa yönlendirme, yetki yoksa 403 |
+| Şifreler düz metin de saklanıyor, API'den dönüyordu | Hassas veri ifşası | Alan tamamen kaldırıldı |
+| Şifre özeti tuzsuz SHA-256 idi | Zayıf kriptografi | Werkzeug ile tuzlu scrypt |
+| Sıfırlama linki, e-postayı yazan herkese ekranda gösteriliyordu | Hesap ele geçirme | Link yalnızca terminalde, 30 dakika geçerli, kayıtlı e-posta belli edilmiyor |
+| Gizli anahtar ve yönetici şifresi kodda yazılıydı | Gömülü sır | Ortam değişkeni, yoksa rastgele üretim |
+| Şoförün sesli yanıtı yönetici panelinde HTML olarak çalışıyordu | Depolanan XSS | Çıktı kaçışlanıyor |
+| Formlarda CSRF koruması yoktu | CSRF | Tüm form ve `fetch` isteklerinde anahtar |
+| `next` parametresi dış siteye yönlendirebiliyordu | Açık yönlendirme | Yalnızca site içi yollar |
+| Mobil API kimlik istemiyor, hata ayıklama açık çalışıyordu | Eksik kimlik doğrulama | API anahtarı zorunlu, `debug` kapalı |
+| Veritabanı dosyası depodaydı | Veri sızıntısı | Depodan çıkarıldı, `.gitignore` eklendi |
+
+**Bilinen eksikler:** giriş denemesi sınırı ve HTTPS yok. Gerçek ortamda ikisi de gerekir.
+
+Testler: `python -m unittest discover tests`
 
 ---
 
@@ -164,6 +193,9 @@ Trust-fleet/
 │   ├── ai-gunlugu.md           # Geliştirme Süreci & AI Günlüğü
 │   └── rapor.md                # 1111 Kelimelik Kısa Proje Raporu
 │
+├── demo.py                     # Demo hesapları (şifre içermez)
+├── api.py                      # API anahtarı isteyen mobil servis
+├── tests/                      # Güvenlik testleri
 ├── database.py                 # Streamlit için Veritabanı Yardımcı Modülü
 ├── app.py                      # Alternatif Streamlit Frontend Giriş Noktası
 ├── config.py                   # Uygulama Ayarları (Secret Key vb.)

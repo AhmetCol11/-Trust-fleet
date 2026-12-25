@@ -26,6 +26,21 @@
         }
     </style>
     <script src="{{ url_for('static', filename='js/translations.js') }}"></script>
+    <script>
+        // Aynı siteye giden yazma isteklerine CSRF anahtarı ekler
+        (function () {
+            const asil = window.fetch;
+            window.fetch = function (adres, secenek = {}) {
+                const ayni = new URL(adres, location.href).origin === location.origin;
+                if (ayni && (secenek.method || 'GET').toUpperCase() !== 'GET') {
+                    const basliklar = new Headers(secenek.headers || {});
+                    basliklar.set('X-CSRFToken', {{ csrf_token()|tojson }});
+                    secenek = { ...secenek, headers: basliklar };
+                }
+                return asil(adres, secenek);
+            };
+        })();
+    </script>
 </head>
 <body>
     <!-- Premium Global Language Selector Widget -->

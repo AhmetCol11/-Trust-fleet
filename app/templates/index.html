@@ -56,6 +56,7 @@
             <h4 class="text-warning fw-bold mb-3"><i class="fa-solid fa-bus"></i> <span data-translate="plate_selection_title">Aktif Araç / Plaka Seçimi</span></h4>
             <p class="text-light" data-translate="plate_selection_desc">Sürüşe ve vardiyaya başlayabilmek için bugün kullanacağınız aracın plakasını seçin veya girin:</p>
             <form action="{{ url_for('main.arac_plaka_sec') }}" method="post" class="row g-3 align-items-center">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <div class="col-md-5">
                     <select name="secilen_hazir_plaka" class="form-select bg-dark text-light border-secondary py-2 fs-6">
                         <option value="" data-translate="plate_select_placeholder">-- Popüler Plakalardan Seçin --</option>
@@ -400,12 +401,12 @@ function periyodikCheckIn() {
     botStatus.innerHTML = isEn ? '<span class="text-danger"><i class="fa-solid fa-microphone"></i> Listening to you...</span>' : '<span class="text-danger"><i class="fa-solid fa-microphone"></i> Seni dinliyorum...</span>';
     
     sesliSoruSor(window.getTrans("prompt_periodic_question_1"), 'periyodik', function(metin1) {
-        sonMetin.innerHTML = (isEn ? '🗣️ (Answer 1): ' : '🗣️ (Cevap 1): ') + metin1;
+        sonMetin.textContent = (isEn ? '🗣️ (Answer 1): ' : '🗣️ (Cevap 1): ') + metin1;
         
         setTimeout(() => {
             sesliSoruSor(window.getTrans("prompt_periodic_question_2"), 'periyodik', function(metin2) {
                 const birlesikCevap = "Soru 1: " + metin1 + " | Soru 2: " + metin2;
-                sonMetin.innerHTML = (isEn ? '🗣️ (Last Analysis): ' : '🗣️ (Son Analiz): ') + birlesikCevap;
+                sonMetin.textContent = (isEn ? '🗣️ (Last Analysis): ' : '🗣️ (Son Analiz): ') + birlesikCevap;
                 
                 fetch('{{ url_for("main.ses_kaydet") }}', {
                     method: 'POST',

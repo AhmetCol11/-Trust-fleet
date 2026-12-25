@@ -84,10 +84,6 @@ def upgrade():
                existing_type=sa.TEXT(),
                type_=sa.String(length=255),
                existing_nullable=False)
-        batch_op.alter_column('sifre_plain',
-               existing_type=sa.TEXT(),
-               type_=sa.String(length=255),
-               existing_nullable=True)
 
     with op.batch_alter_table('vardiya_ses_kayitlari', schema=None) as batch_op:
         batch_op.alter_column('id',
@@ -143,10 +139,6 @@ def downgrade():
                autoincrement=True)
 
     with op.batch_alter_table('soforler', schema=None) as batch_op:
-        batch_op.alter_column('sifre_plain',
-               existing_type=sa.String(length=255),
-               type_=sa.TEXT(),
-               existing_nullable=True)
         batch_op.alter_column('sifre_hash',
                existing_type=sa.String(length=255),
                type_=sa.TEXT(),

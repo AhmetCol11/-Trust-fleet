@@ -1,9 +1,32 @@
+import hmac
+import os
+
 from flask import Flask, request, jsonify
 from flask_cors import CORS
 import database as db
 
 # Flask Uygulamasını Başlatıyoruz
 app = Flask(__name__)
+
+# Bu servis yalnızca API anahtarıyla kullanılır; anahtar yoksa hiç başlamaz.
+API_ANAHTARI = os.environ.get("API_ANAHTARI", "")
+if len(API_ANAHTARI) < 16:
+    raise SystemExit("API_ANAHTARI ortam değişkenine en az 16 karakterlik rastgele bir anahtar tanımla.")
+
+
+@app.before_request
+def anahtar_kontrol():
+    """X-API-Key başlığı olmayan veya yanlış olan her isteği reddeder."""
+    if request.method == "OPTIONS":  # CORS ön isteği başlık taşımaz
+        return None
+    if not hmac.compare_digest(request.headers.get("X-API-Key", "").encode(), API_ANAHTARI.encode()):
+        return jsonify({"success": False, "message": "Geçersiz API anahtarı."}), 401
+
+
+def herkese_acik(sofor):
+    """Şoför kaydından yalnızca paylaşılabilir alanları döndürür."""
+    return {k: sofor[k] for k in ("id", "ad", "soyad", "kullanici_adi", "arac_plaka")}
+
 
 # Mobil uygulama gibi farklı platformlardan (farklı domain/port) gelecek isteklere 
 # izin vermek için CORS (Cross-Origin Resource Sharing) ekliyoruz.
@@ -20,7 +43,7 @@ db.init_db()
 def sofor_login():
     """
     Şoförlerin mobil uygulamadan giriş yapması için kullanılır.
-    Beklenen JSON: { "kullanici_adi": "ahmet", "sifre": "sifre123" }
+    Beklenen JSON: { "kullanici_adi": "ahmet", "sifre": "..." }
     """
     data = request.json
     kullanici_adi = data.get('kullanici_adi')
@@ -32,7 +55,7 @@ def sofor_login():
     sofor = db.sofor_dogrula(kullanici_adi, sifre)
     if sofor:
         # Veritabanından gelen veriyi sözlüğe (dict) çeviriyoruz
-        return jsonify({"success": True, "data": dict(sofor)}), 200
+        return jsonify({"success": True, "data": herkese_acik(sofor)}), 200
     else:
         return jsonify({"success": False, "message": "Geçersiz kullanıcı adı veya şifre."}), 401
 
@@ -125,7 +148,7 @@ def yolcu_login():
     # Boşluklu/büyük harfli plaka aramasını kolaylaştırmak için strip
     sofor = db.sofor_plaka_ile_bul(plaka.strip())
     if sofor:
-        return jsonify({"success": True, "data": dict(sofor)}), 200
+        return jsonify({"success": True, "data": herkese_acik(sofor)}), 200
     else:
         return jsonify({"success": False, "message": "Bu plakaya ait kayıtlı şoför/araç bulunamadı."}), 404
 
@@ -191,7 +214,5 @@ def admin_soforler():
 
 if __name__ == '__main__':
     print("🚀 Mobil API Sunucusu Başlatılıyor...")
-    print("🌐 Yerel Ağ Adresi: http://172.20.10.2:5000")
-    print("📱 iPhone'dan erişmek için bu adresi kullanabilirsiniz.")
-    # host='0.0.0.0' sayesinde yerel ağdaki (aynı wifideki) cihazlar bağlanabilir.
-    app.run(host='0.0.0.0', port=5000, debug=True)
+    # Aynı ağdaki telefondan erişmek için HOST=0.0.0.0 tanımla
+    app.run(host=os.environ.get("HOST", "127.0.0.1"), port=5000, debug=False)

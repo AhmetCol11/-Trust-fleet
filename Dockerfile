@@ -16,6 +16,10 @@ RUN pip install --no-cache-dir -r requirements.txt
 # Uygulama kodlarını kopyala
 COPY . .
 
+# Root olmayan kullanıcı; yalnızca veri ve yükleme klasörlerine yazabilir
+RUN useradd --create-home trust && mkdir -p /app/data && chown -R trust /app/data /app/app/static/uploads
+USER trust
+
 # Portu dışarı aç
 EXPOSE 5000
 
@@ -25,4 +29,4 @@ ENV FLASK_ENV=production
 ENV PYTHONUNBUFFERED=1
 
 # Uygulamayı gunicorn ile başlat (docker-compose command ile override edilebilir)
-CMD ["gunicorn", "--workers", "2", "--bind", "0.0.0.0:5000", "run:app"]
+CMD ["gunicorn", "--preload", "--workers", "2", "--bind", "0.0.0.0:5000", "run:app"]

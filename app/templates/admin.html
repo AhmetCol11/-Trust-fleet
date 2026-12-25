@@ -642,6 +642,12 @@
         setInterval(guncelleHaritaKonumlari, 5000);
     }
 
+    function kacis(metin) {
+        const d = document.createElement('div');
+        d.textContent = metin ?? '';
+        return d.innerHTML;
+    }
+
     function guncelleHaritaKonumlari() {
         fetch('/api/admin/konumlar')
             .then(response => response.json())
@@ -661,12 +667,12 @@
                         // Detaylı popup içeriği
                         var popupContent = `
                             <div class="p-2" style="font-family: 'Plus Jakarta Sans', sans-serif; color: #111;">
-                                <h6 class="fw-bold mb-1" style="font-size: 0.95rem;"><i class="fa-solid fa-bus text-success me-2"></i>${item.arac_plaka}</h6>
-                                <p class="mb-2 small text-muted">Şoför: <b>${item.sofor_adi}</b></p>
+                                <h6 class="fw-bold mb-1" style="font-size: 0.95rem;"><i class="fa-solid fa-bus text-success me-2"></i>${kacis(item.arac_plaka)}</h6>
+                                <p class="mb-2 small text-muted">Şoför: <b>${kacis(item.sofor_adi)}</b></p>
                                 <hr class="my-2" style="border-top: 1px solid #ddd;" />
                                 <div class="small mb-1">📍 Enlem: <b>${lat.toFixed(4)}</b></div>
                                 <div class="small mb-1">📍 Boylam: <b>${lng.toFixed(4)}</b></div>
-                                <div class="small text-muted mt-2" style="font-size: 0.75rem;"><i class="fa-solid fa-clock me-1"></i> Güncelleme: ${item.son_guncelleme}</div>
+                                <div class="small text-muted mt-2" style="font-size: 0.75rem;"><i class="fa-solid fa-clock me-1"></i> Güncelleme: ${kacis(item.son_guncelleme)}</div>
                             </div>
                         `;
                         

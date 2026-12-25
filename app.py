@@ -20,6 +20,7 @@ import pandas as pd      # Tabloları güzel göstermek için (DataFrame)
 # Kendi yazdığımız database modülünü import ediyoruz
 # 📚 Böylece veritabanı fonksiyonlarını burada tekrar yazmak zorunda kalmıyoruz
 import database as db
+import demo
 
 
 # ─────────────────────────────────────────────────────────────
@@ -44,15 +45,20 @@ st.set_page_config(
 # tekrar oluşturulmaz; yani bu çağrı güvenlidir.
 db.init_db()
 
-# Test şoförlerini ekle (sadece kayıt yoksa ekler, varsa atlar)
-db.sofor_ekle("Ahmet",  "Yılmaz", "ahmet", "34 ABC 001", "sifre123")
-db.sofor_ekle("Mehmet", "Kaya",   "mehmet", "06 XYZ 999", "sifre456")
-db.sofor_ekle("Fatma",  "Demir",  "fatma", "35 DEF 777", "sifre789")
-db.sofor_ekle("Ali",    "Yıldız", "ali", "06 GBT 111", "sifre111")
-db.sofor_ekle("Ayşe",   "Çelik",  "ayse", "34 MNO 222", "sifre222")
-db.sofor_ekle("Mustafa","Şahin",  "mustafa", "16 BUR 333", "sifre333")
-db.sofor_ekle("Zeynep", "Koç",    "zeynep", "35 IZM 444", "sifre444")
-db.sofor_ekle("Hasan",  "Turan",  "hasan", "01 ADA 555", "sifre555")
+# Demo hesaplarını sunucu başına bir kez ekle; şifreleri terminale yazılır
+@st.cache_resource
+def demo_hesaplari():
+    kayitli = {s["kadi"] for s in db.tum_soforleri_getir()}
+    hesaplar = [(*s, demo.DEMO_SIFRE) for s in demo.SOFORLER]
+    hesaplar.append(("Admin", "Merkez", "admin", "", demo.ADMIN_SIFRE))
+    for ad, soyad, kadi, plaka, sifre in hesaplar:
+        if kadi not in kayitli:
+            db.sofor_ekle(ad, soyad, kadi, plaka, sifre)
+            demo.duyur(kadi, sifre)
+    return True
+
+
+demo_hesaplari()
 
 
 # ─────────────────────────────────────────────────────────────
@@ -157,20 +163,7 @@ def giris_ekrani():
                     st.error("❌ Kullanıcı adı veya şifre hatalı!")
         
         with st.expander("ℹ️ Şoför Giriş Bilgileri"):
-            st.markdown("""
-            **Tüm Kayıtlı Şoför Hesapları:**
-            
-            | Kullanıcı Adı | Şifre | Şoför Adı |
-            |--------------|-------|-----------|
-            | `ahmet` | `sifre123` | Ahmet Yılmaz |
-            | `mehmet` | `sifre456` | Mehmet Kaya |
-            | `fatma` | `sifre789` | Fatma Demir |
-            | `ali` | `sifre111` | Ali Yıldız |
-            | `ayse` | `sifre222` | Ayşe Çelik |
-            | `mustafa` | `sifre333` | Mustafa Şahin |
-            | `zeynep` | `sifre444` | Zeynep Koç |
-            | `hasan` | `sifre555` | Hasan Turan |
-            """)
+            st.markdown("Demo hesapları: `ahmet`, `mehmet`. Şifre, uygulama ilk açıldığında terminale yazılır.")
 
     # ── SEKME 3: ADMİN GİRİŞİ ───────────────────────────────
     with sekme_admin:
@@ -196,9 +189,7 @@ def giris_ekrani():
         if st.button("Admin Olarak Giriş Yap", use_container_width=True, type="primary", key="admin_giris_btn"):
             if not admin_kullanici.strip() or not admin_sifre.strip():
                 st.warning("⚠️ Kullanıcı adı ve şifreyi doldurun.")
-            # 📚 ÖĞRENME NOTU: Gerçek projede admin bilgileri de veritabanında olur.
-            # Bu prototipin sade tutulması için sabit değer kontrolü yeterlidir.
-            elif admin_kullanici.strip() == "admin" and admin_sifre == "admin123":
+            elif admin_kullanici.strip().lower() == "admin" and db.sofor_dogrula("admin", admin_sifre):
                 st.session_state.giris_yapildi = True
                 st.session_state.aktif_sofor = {"rol": "admin"}
                 st.rerun()
@@ -206,10 +197,7 @@ def giris_ekrani():
                 st.error("❌ Kullanıcı adı veya şifre hatalı!")
 
         with st.expander("ℹ️ Admin Giriş Bilgisi"):
-            st.markdown("""
-            **Kullanıcı Adı:** `admin`  
-            **Şifre:** `admin123`
-            """)
+            st.markdown("Kullanıcı adı: `admin`. Şifre, uygulama ilk açıldığında terminale yazılır.")
 
 
 # ═══════════════════════════════════════════════════════════════

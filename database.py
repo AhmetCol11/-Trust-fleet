@@ -13,8 +13,9 @@
 """
 
 import sqlite3  # Python'la birlikte gelen, kurulum gerektirmeyen hafif veritabanı kütüphanesi
-import hashlib  # Şifreleri düz metin saklamak güvensizdir; bu kütüphane şifreleri şifreler
 import os
+
+from werkzeug.security import check_password_hash, generate_password_hash
 
 
 # ─────────────────────────────────────────────────────────────
@@ -23,7 +24,7 @@ import os
 # Dosya adını değiştirmek istersen tek bir yerden değiştirirsin.
 # Büyük harfle yazılan değişkenler Python'da "sabit" anlamına gelir (convention).
 # ─────────────────────────────────────────────────────────────
-DB_DOSYASI = os.environ.get("DATABASE_PATH", "sofor_guvenlik.db")
+DB_DOSYASI = os.environ.get("DATABASE_PATH", "trustfleet.db")
 
 
 # ─────────────────────────────────────────────────────────────
@@ -34,10 +35,10 @@ def sifreyi_hashle(sifre: str) -> str:
     📚 ÖĞRENME NOTU – Neden şifreyi hashlemeliyiz?
     Şifreyi veritabanına düz metin ('1234') olarak kaydetmek tehlikelidir.
     Biri veritabanını ele geçirirse tüm şifreleri görür.
-    Hashlemek: '1234' → 'a665a4592...' gibi geri döndürülemez bir metne çevirir.
-    SHA-256, endüstri standardı bir hash algoritmasıdır.
+    Düz SHA-256 yetmez: tuzsuz ve çok hızlıdır, yaygın şifreler tablolardan bulunur.
+    Werkzeug her şifreye rastgele tuz ekler ve bilerek yavaş çalışan scrypt kullanır.
     """
-    return hashlib.sha256(sifre.encode()).hexdigest()
+    return generate_password_hash(sifre)
 
 
 # ─────────────────────────────────────────────────────────────
@@ -49,7 +50,7 @@ def init_db():
     Eğer tablolar yoksa oluşturur; varsa dokunmaz (IF NOT EXISTS sayesinde).
 
     📚 ÖĞRENME NOTU – sqlite3.connect() ne yapar?
-    - 'sofor_guvenlik.db' adlı bir dosya oluşturur (veya açar).
+    - 'trustfleet.db' adlı bir dosya oluşturur (veya açar).
     - Bu dosya projenin bulunduğu klasörde görünür, taşınabilir ve hafiftir.
     - conn = bağlantı nesnesi, cur = cursor (SQL komutlarını çalıştırır).
     """
@@ -67,9 +68,12 @@ def init_db():
             ad            TEXT NOT NULL,
             soyad         TEXT NOT NULL,
             kullanici_adi TEXT NOT NULL UNIQUE,
-            arac_plaka    TEXT NOT NULL UNIQUE,
+            email         TEXT UNIQUE,
+            arac_plaka    TEXT DEFAULT '',
             sifre_hash    TEXT NOT NULL,
-            sifre_plain   TEXT
+            reset_token   TEXT,
+            reset_token_expiry TEXT,
+            profil_resmi  TEXT
         )
     """)
 
@@ -102,6 +106,7 @@ def init_db():
             metin       TEXT NOT NULL,
             analiz_sonucu TEXT,
             analiz_detay  TEXT,
+            konum         TEXT,
             FOREIGN KEY (sofor_id) REFERENCES soforler(id)
         )
     """)
@@ -128,6 +133,7 @@ def init_db():
             analiz_sonucu   TEXT NOT NULL,
             analiz_detay    TEXT,
             tarih_saat      TEXT NOT NULL,
+            konum           TEXT,
             FOREIGN KEY (sofor_id) REFERENCES soforler(id)
         )
     """)
@@ -142,6 +148,7 @@ def init_db():
             etiketler     TEXT,
             serbest_yorum TEXT,
             tarih_saat    TEXT NOT NULL,
+            yolcu_id      INTEGER,
             FOREIGN KEY (sofor_id) REFERENCES soforler(id)
         )
     """)
@@ -180,8 +187,8 @@ def sofor_ekle(ad: str, soyad: str, kullanici_adi: str, plaka: str, sifre: str):
     cur = conn.cursor()
     try:
         cur.execute(
-            "INSERT INTO soforler (ad, soyad, kullanici_adi, arac_plaka, sifre_hash, sifre_plain) VALUES (?, ?, ?, ?, ?, ?)",
-            (ad, soyad, kullanici_adi, plaka, sifreyi_hashle(sifre), sifre)
+            "INSERT INTO soforler (ad, soyad, kullanici_adi, arac_plaka, sifre_hash) VALUES (?, ?, ?, ?, ?)",
+            (ad, soyad, kullanici_adi, plaka, sifreyi_hashle(sifre))
         )
         conn.commit()
         print(f"[OK] Sofor eklendi: {ad} {soyad} | Kullanıcı: {kullanici_adi} | Plaka: {plaka}")
@@ -215,12 +222,14 @@ def sofor_dogrula(kullanici_adi: str, sifre: str):
     cur = conn.cursor()
 
     cur.execute(
-        "SELECT * FROM soforler WHERE kullanici_adi = ? AND sifre_hash = ?",
-        (kullanici_adi, sifreyi_hashle(sifre))
+        "SELECT * FROM soforler WHERE kullanici_adi = ?",
+        (kullanici_adi,)
     )
     sofor = cur.fetchone()
     conn.close()
-    return sofor  # dict-benzeri nesne veya None
+    if sofor and check_password_hash(sofor["sifre_hash"], sifre):
+        return sofor  # dict-benzeri nesne
+    return None
 
 
 # ─────────────────────────────────────────────────────────────
@@ -655,8 +664,6 @@ def tum_konumlari_getir():
             k.sofor_id,
             s.ad || ' ' || s.soyad AS sofor_adi,
             s.arac_plaka,
-            s.kullanici_adi AS kadi,
-            s.sifre_plain AS sifre,
             k.enlem,
             k.boylam,
             k.son_guncelleme
@@ -669,11 +676,11 @@ def tum_konumlari_getir():
 
 
 def tum_soforleri_getir():
-    """Tüm kayıtlı şoförleri giriş bilgileriyle birlikte getirir."""
+    """Tüm kayıtlı şoförleri getirir (şifre bilgisi içermez)."""
     conn  = sqlite3.connect(DB_DOSYASI)
     conn.row_factory = sqlite3.Row
     cur   = conn.cursor()
-    cur.execute("SELECT id as sofor_id, ad || ' ' || soyad as sofor_adi, kullanici_adi as kadi, arac_plaka as plaka, sifre_plain as sifre FROM soforler")
+    cur.execute("SELECT id as sofor_id, ad || ' ' || soyad as sofor_adi, kullanici_adi as kadi, arac_plaka as plaka FROM soforler")
     rows = cur.fetchall()
     conn.close()
     return [dict(r) for r in rows]
@@ -690,13 +697,12 @@ if __name__ == "__main__":
     print("--- Veritabani kurulum ve test basliyor ---")
     init_db()
 
-    sofor_ekle("Ahmet", "Yilmaz", "ahmet", "34 ABC 001", "sifre123")
-    sofor_ekle("Mehmet", "Kaya", "mehmet", "06 XYZ 999", "sifre456")
-    sofor_ekle("Fatma",  "Demir", "fatma", "35 DEF 777", "sifre789")
-    sofor_ekle("Can",  "Yıldız", "can", "34 CAN 34", "can123")
+    import demo
+    for ad, soyad, kadi, plaka in demo.SOFORLER:
+        sofor_ekle(ad, soyad, kadi, plaka, demo.DEMO_SIFRE)
 
     print("\n--- Giris dogrulama testi ---")
-    sofor = sofor_dogrula("ahmet", "sifre123")
+    sofor = sofor_dogrula("ahmet", demo.DEMO_SIFRE)
     if sofor:
         print(f"[OK] Giris basarili: {sofor['ad']} {sofor['soyad']}")
     else:

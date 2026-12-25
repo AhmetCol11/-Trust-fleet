@@ -115,10 +115,7 @@
     {% if email_sent %}
         <div class="alert alert-warning p-3 border border-warning border-opacity-25 bg-warning bg-opacity-10 rounded text-center small mb-4">
             <h5 class="fw-bold text-warning mb-2"><i class="fa-solid fa-circle-check"></i> Demo Modu Aktif</h5>
-            Akademik demo modu aktif olduğu için şifre sıfırlama linki arka planda terminal konsoluna başarıyla yazdırılmıştır. 
-            Aşağıdaki butona doğrudan tıklayarak şifrenizi hemen güncelleyebilirsiniz:
-            
-            <a href="{{ reset_url }}" class="btn btn-sm btn-warning fw-bold d-block mt-3 py-2 text-dark"><i class="fa-solid fa-arrow-up-right-from-square"></i> Şifreyi Yenile (Hızlı Erişim)</a>
+            E-posta kayıtlıysa sıfırlama linki sunucu terminaline yazdırıldı. Link 30 dakika geçerlidir.
         </div>
         
         <div class="text-center mt-3">
@@ -126,6 +123,7 @@
         </div>
     {% else %}
         <form action="" method="post">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <div class="mb-4">
                 <label class="form-label fw-semibold text-light mb-2">Kayıtlı E-posta Adresiniz</label>
                 <div class="input-icon-group">
